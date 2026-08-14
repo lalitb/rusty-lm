@@ -11,7 +11,7 @@ clap.workspace = true
 rand.workspace = true
 rusty-lm-bigram = { path = "../rusty-lm-bigram" }
 rusty-lm-core = { path = "../rusty-lm-core" }
+rusty-lm-nn = { path = "../rusty-lm-nn" }
 
 [lints]
 workspace = true
-

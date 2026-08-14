@@ -14,12 +14,14 @@ pub struct Evaluation {
 /// Minimal interface shared by this bigram and future language models.
 pub trait LanguageModel {
     fn vocab_size(&self) -> usize;
+    /// Returns the number of previous tokens used for one prediction.
+    fn context_length(&self) -> usize;
     /// Computes the next-token distribution.
     ///
     /// # Errors
     ///
-    /// Returns an error when the current token is invalid for the model.
-    fn next_token_probabilities(&self, current_token: u32) -> Result<Vec<f64>>;
+    /// Returns an error when the context is too short or contains invalid tokens.
+    fn next_token_probabilities(&self, context: &[u32]) -> Result<Vec<f64>>;
     /// Scores the adjacent token pairs in a corpus.
     ///
     /// # Errors

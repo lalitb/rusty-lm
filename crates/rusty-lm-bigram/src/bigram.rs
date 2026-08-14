@@ -103,11 +103,18 @@ impl LanguageModel for BigramModel {
         self.vocab_size
     }
 
+    fn context_length(&self) -> usize {
+        1
+    }
+
     #[allow(
         clippy::cast_precision_loss,
         reason = "language-model probabilities conventionally use f64 counts; extreme counts may round but remain normalized"
     )]
-    fn next_token_probabilities(&self, current_token: u32) -> Result<Vec<f64>> {
+    fn next_token_probabilities(&self, context: &[u32]) -> Result<Vec<f64>> {
+        let Some(&current_token) = context.last() else {
+            bail!("bigram prediction requires at least one context token");
+        };
         let current = usize::try_from(current_token)?;
         let Some(row) = self.counts.get(current) else {
             bail!("token {current_token} is outside the model vocabulary");
@@ -128,7 +135,7 @@ impl LanguageModel for BigramModel {
         let mut token_pairs = 0_usize;
         for file in &corpus.files {
             for pair in file.tokens.windows(2) {
-                let probabilities = self.next_token_probabilities(pair[0])?;
+                let probabilities = self.next_token_probabilities(&pair[..1])?;
                 let next = usize::try_from(pair[1])?;
                 let Some(probability) = probabilities.get(next) else {
                     bail!("evaluation token is outside the model vocabulary");
@@ -161,7 +168,7 @@ impl LanguageModel for BigramModel {
         let mut output = prompt.to_vec();
         let mut current = initial;
         for _ in 0..max_new_tokens {
-            let probabilities = self.next_token_probabilities(current)?;
+            let probabilities = self.next_token_probabilities(&[current])?;
             let next = u32::try_from(sample_probabilities(&probabilities, temperature, rng)?)?;
             output.push(next);
             current = next;
@@ -208,7 +215,7 @@ mod tests {
     #[test]
     fn smoothing_makes_a_valid_distribution() {
         let model = BigramModel::train(&corpus(&[&[1, 2]]), 0.5).unwrap();
-        let probabilities = model.next_token_probabilities(1).unwrap();
+        let probabilities = model.next_token_probabilities(&[1]).unwrap();
         assert!(probabilities.iter().all(|probability| *probability > 0.0));
         assert!((probabilities.iter().sum::<f64>() - 1.0).abs() < 1e-12);
     }
