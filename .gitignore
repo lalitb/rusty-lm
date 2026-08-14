@@ -1,0 +1,6 @@
+/target/
+/models/*
+!/models/.gitkeep
+*.tmp
+.DS_Store
+
