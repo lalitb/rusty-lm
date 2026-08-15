@@ -23,6 +23,8 @@ Every target is the token one position after its matching input. The dataset
 module makes overlapping, fixed-length versions of these shifted sequences. It
 borrows slices from the corpus instead of copying the whole corpus per example.
 
+![Phase 2 end-to-end corpus and generation pipeline](docs/diagrams/phase-2-pipeline.svg)
+
 ## Why start with bytes?
 
 UTF-8 text is already stored as bytes. `ByteTokenizer` maps each byte value
@@ -69,6 +71,8 @@ entire training and inference path can be read in one sitting.
 
 The feed-forward model uses several preceding bytes instead of just one. Its
 default data path is:
+
+![Phase 2 feed-forward neural language model architecture](docs/diagrams/phase-2-feed-forward.svg)
 
 ```text
 4 token IDs
