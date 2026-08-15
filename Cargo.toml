@@ -2,6 +2,7 @@
 members = [
     "crates/rusty-lm-core",
     "crates/rusty-lm-bigram",
+    "crates/rusty-lm-nn",
     "crates/rusty-lm-cli",
 ]
 resolver = "3"
@@ -26,4 +27,3 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 all = "warn"
 pedantic = "warn"
-

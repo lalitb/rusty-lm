@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="620" viewBox="0 0 1100 620" role="img" aria-labelledby="title description">
+  <title id="title">Phase 2 feed-forward neural language model architecture</title>
+  <desc id="description">Four context token IDs select eight-dimensional embeddings. The embeddings are concatenated, transformed by a 32-unit tanh hidden layer, projected to 256 logits, and normalized into next-byte probabilities.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="model" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#164e63"/>
+      <stop offset="1" stop-color="#312e81"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#020617" flood-opacity="0.4"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7dd3fc"/>
+    </marker>
+    <style>
+      .heading { font: 700 26px ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .label { font: 700 17px ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .detail { font: 400 13px ui-sans-serif, system-ui, sans-serif; fill: #cbd5e1; }
+      .math { font: 600 14px ui-monospace, SFMono-Regular, monospace; fill: #bae6fd; }
+      .box { fill: #1e293b; stroke: #38bdf8; stroke-width: 2; }
+      .arrow { stroke: #7dd3fc; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1100" height="620" rx="24" fill="url(#background)"/>
+  <text x="48" y="52" class="heading">Phase 2 feed-forward model</text>
+  <text x="48" y="78" class="detail">Default dimensions shown. Every tensor operation and gradient is implemented directly in Rust.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="50" y="130" width="165" height="290" rx="18" class="box"/>
+    <text x="132" y="166" text-anchor="middle" class="label">Context</text>
+    <text x="132" y="190" text-anchor="middle" class="detail">4 byte token IDs</text>
+    <g fill="#334155" stroke="#94a3b8">
+      <rect x="85" y="220" width="95" height="36" rx="9"/>
+      <rect x="85" y="270" width="95" height="36" rx="9"/>
+      <rect x="85" y="320" width="95" height="36" rx="9"/>
+      <rect x="85" y="370" width="95" height="36" rx="9"/>
+    </g>
+    <text x="132" y="244" text-anchor="middle" class="math">token t−3</text>
+    <text x="132" y="294" text-anchor="middle" class="math">token t−2</text>
+    <text x="132" y="344" text-anchor="middle" class="math">token t−1</text>
+    <text x="132" y="394" text-anchor="middle" class="math">token t</text>
+
+    <rect x="285" y="130" width="180" height="290" rx="18" class="box"/>
+    <text x="375" y="166" text-anchor="middle" class="label">Embedding lookup</text>
+    <text x="375" y="190" text-anchor="middle" class="detail">256 × 8 learned table</text>
+    <g fill="#0f766e" stroke="#5eead4">
+      <rect x="330" y="220" width="90" height="36" rx="9"/>
+      <rect x="330" y="270" width="90" height="36" rx="9"/>
+      <rect x="330" y="320" width="90" height="36" rx="9"/>
+      <rect x="330" y="370" width="90" height="36" rx="9"/>
+    </g>
+    <text x="375" y="244" text-anchor="middle" class="math">8 values</text>
+    <text x="375" y="294" text-anchor="middle" class="math">8 values</text>
+    <text x="375" y="344" text-anchor="middle" class="math">8 values</text>
+    <text x="375" y="394" text-anchor="middle" class="math">8 values</text>
+
+    <rect x="535" y="180" width="170" height="190" rx="18" fill="url(#model)" stroke="#a78bfa" stroke-width="2"/>
+    <text x="620" y="220" text-anchor="middle" class="label">Concatenate</text>
+    <text x="620" y="246" text-anchor="middle" class="math">4 × 8 = 32</text>
+    <line x1="570" y1="270" x2="670" y2="270" stroke="#64748b"/>
+    <text x="620" y="302" text-anchor="middle" class="label">Linear + tanh</text>
+    <text x="620" y="328" text-anchor="middle" class="math">32 hidden units</text>
+
+    <rect x="775" y="180" width="135" height="190" rx="18" class="box"/>
+    <text x="842" y="220" text-anchor="middle" class="label">Linear</text>
+    <text x="842" y="247" text-anchor="middle" class="detail">hidden → output</text>
+    <text x="842" y="292" text-anchor="middle" class="math">256 logits</text>
+    <text x="842" y="326" text-anchor="middle" class="detail">one per byte</text>
+
+    <rect x="980" y="180" width="90" height="190" rx="18" fill="#713f12" stroke="#fbbf24" stroke-width="2"/>
+    <text x="1025" y="220" text-anchor="middle" class="label">Softmax</text>
+    <text x="1025" y="265" text-anchor="middle" class="math">P(0)</text>
+    <text x="1025" y="292" text-anchor="middle" class="math">…</text>
+    <text x="1025" y="319" text-anchor="middle" class="math">P(255)</text>
+    <text x="1025" y="346" text-anchor="middle" class="detail">sum = 1</text>
+  </g>
+
+  <path d="M 215 275 L 271 275" class="arrow"/>
+  <path d="M 465 275 L 521 275" class="arrow"/>
+  <path d="M 705 275 L 761 275" class="arrow"/>
+  <path d="M 910 275 L 966 275" class="arrow"/>
+
+  <rect x="285" y="480" width="625" height="80" rx="16" fill="#172554" stroke="#818cf8" stroke-width="2"/>
+  <text x="598" y="511" text-anchor="middle" class="label">Training: cross-entropy + manual backpropagation + SGD</text>
+  <text x="598" y="539" text-anchor="middle" class="detail">Output error flows backward through both weight matrices into the selected embedding rows.</text>
+  <path d="M 1025 385 C 1025 520, 940 520, 924 520" stroke="#fbbf24" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 285 520 C 228 520, 245 440, 330 432" stroke="#fbbf24" stroke-width="3" fill="none" marker-end="url(#arrow)" stroke-dasharray="7 6"/>
+</svg>

@@ -1,10 +1,11 @@
 # rusty-lm: a language model built from first principles in Rust
 
 This repository is a learning project. Phase 1 implements the complete path from
-source files to generated text using a small statistical bigram model. The
-tokenizer, dataset windows, transition counts, smoothing, probability math,
-sampling, and evaluation are ordinary Rust code—there is no machine-learning
-framework and no Transformer yet.
+source files to generated text using a statistical bigram model. Phase 2 adds a
+small neural language model with embeddings and a feed-forward hidden layer.
+The tokenizer, dataset windows, tensor operations, forward pass, softmax,
+cross-entropy loss, backpropagation, SGD, sampling, and evaluation are ordinary
+Rust code—there is no machine-learning framework and no Transformer yet.
 
 ## The central idea: predict the next token
 
@@ -21,6 +22,8 @@ target:  [n, space, m, a, i, n]
 Every target is the token one position after its matching input. The dataset
 module makes overlapping, fixed-length versions of these shifted sequences. It
 borrows slices from the corpus instead of copying the whole corpus per example.
+
+![Phase 2 end-to-end corpus and generation pipeline](docs/diagrams/phase-2-pipeline.svg)
 
 ## Why start with bytes?
 
@@ -63,6 +66,61 @@ A bigram remembers only one previous byte. It can learn that `u` often follows
 `r`, but cannot understand a sentence, match braces, remember a variable name,
 or use long-range context. Its simplicity makes it a useful baseline whose
 entire training and inference path can be read in one sitting.
+
+## Phase 2: learning representations
+
+The feed-forward model uses several preceding bytes instead of just one. Its
+default data path is:
+
+![Phase 2 feed-forward neural language model architecture](docs/diagrams/phase-2-feed-forward.svg)
+
+```text
+4 token IDs
+    ↓ embedding lookup (8 learned numbers per token)
+32 concatenated values
+    ↓ linear layer + tanh
+32 hidden activations
+    ↓ linear layer
+256 logits
+    ↓ softmax
+256 next-byte probabilities
+```
+
+An **embedding** is a learned vector for a token. At initialization these vectors
+are small random numbers. Training adjusts them so bytes useful in similar
+contexts can acquire useful numerical representations. Concatenation preserves
+position: the embedding for the first context byte occupies a different part of
+the input from the embedding for the last byte.
+
+The hidden layer can learn interactions among all context positions. This is a
+real improvement over a bigram, but it still has a fixed context and treats each
+position with separate weights. It has no attention, cannot dynamically select
+distant information, and remains far smaller than a useful code model.
+
+### Forward pass and backpropagation
+
+The forward pass performs embedding lookup, two matrix-vector products, `tanh`,
+and numerically stable softmax. Cross-entropy for the correct next byte is the
+same negative log-likelihood used in evaluation.
+
+Backpropagation applies the chain rule in reverse:
+
+1. `softmax + cross-entropy` produces the logit gradient.
+2. That gradient updates hidden-to-output weights and biases.
+3. The derivative `1 - tanh²(x)` carries error through the hidden layer.
+4. Input-to-hidden weights and biases are updated.
+5. The remaining input gradient updates the selected embedding rows.
+
+Every derivative and SGD update is explicit in `feed_forward.rs`. Training uses
+one example at a time, shuffles window indices reproducibly each epoch, and never
+copies the underlying corpus token buffers.
+
+### The small tensor type
+
+`Matrix` is a checked row-major 2D tensor with only the operations Phase 2 needs:
+construction, row access, and matrix-vector multiplication. It is intentionally
+not a general tensor framework. This keeps shape and storage mechanics visible
+before later phases add batched operations needed by attention.
 
 ## Training, inference, and metrics
 
@@ -109,6 +167,30 @@ cargo run -p rusty-lm-cli -- evaluate \
   --corpus ./corpus/sample \
   --validation-ratio 0.1 \
   --seed 42
+
+cargo run -p rusty-lm-cli -- train-feed-forward \
+  --corpus ./corpus/sample \
+  --output ./models/feed-forward.json \
+  --context-length 4 \
+  --embedding-dimension 8 \
+  --hidden-dimension 32 \
+  --epochs 20 \
+  --learning-rate 0.05 \
+  --validation-ratio 0.1 \
+  --seed 42
+
+cargo run -p rusty-lm-cli -- generate-feed-forward \
+  --model ./models/feed-forward.json \
+  --prompt "fn m" \
+  --max-new-tokens 100 \
+  --temperature 0.8 \
+  --seed 42
+
+cargo run -p rusty-lm-cli -- evaluate-feed-forward \
+  --model ./models/feed-forward.json \
+  --corpus ./corpus/sample \
+  --validation-ratio 0.1 \
+  --seed 42
 ```
 
 `evaluate` uses the same file-level split algorithm as training. Keep its ratio
@@ -125,10 +207,12 @@ easy to inspect and avoids serialized floating-point drift.
 
 1. `tokenizer.rs`: see text become byte IDs and back.
 2. `corpus.rs`: follow deterministic loading and file-level splitting.
-3. `dataset.rs`: inspect borrowed shifted windows for future neural training.
-4. `bigram.rs`: read counting, smoothing, evaluation, and generation together.
-5. `sampling.rs`: see temperature and seeded categorical sampling.
-6. `main.rs`: trace each CLI command through the library APIs.
+3. `dataset.rs`: inspect borrowed shifted windows used by neural training.
+4. `bigram.rs`: establish the statistical baseline.
+5. `tensor.rs`: understand row-major shape and matrix-vector multiplication.
+6. `feed_forward.rs`: follow forward pass, loss, hand-written gradients, and SGD.
+7. `sampling.rs`: see temperature and seeded categorical sampling.
+8. `main.rs`: trace each CLI command through the library APIs.
 
 The `LanguageModel` trait deliberately contains only vocabulary, next-token
 probability, evaluation, and generation operations. Future neural models can
@@ -137,11 +221,11 @@ the corpus and tokenizer modules now.
 
 ## Roadmap
 
-- **Phase 1 (complete here):** byte tokenizer, dataset pipeline, bigram model
-- **Phase 2:** tensors, embeddings, and a small feed-forward language model
+- **Phase 1 (complete):** byte tokenizer, dataset pipeline, bigram model
+- **Phase 2 (complete):** tensors, embeddings, and a small feed-forward language model
 - **Phase 3:** self-attention and a single Transformer block
 - **Phase 4:** multi-layer GPT-style model
 - **Phase 5:** BPE tokenizer and Rust-code corpus
 - **Phase 6:** code-completion interface and evaluation
 
-Phase 1 intentionally stops before tensors, neural networks, and attention.
+Phase 2 intentionally stops before self-attention and Transformer blocks.
